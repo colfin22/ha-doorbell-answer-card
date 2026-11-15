@@ -1,0 +1,21 @@
+# Home Assistant automation: when the doorbell is pressed, push a notification to
+# the Companion app on Android; tapping it opens the answer screen.
+# Change the trigger to whatever your doorbell press is (a binary_sensor, an event
+# entity, or a webhook), and the notify action to your phone.
+alias: Doorbell - open answer screen
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.doorbell_press
+    to: "on"
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: Doorbell
+      message: Someone pressed the doorbell
+      data:
+        image: /api/camera_proxy/camera.doorbell
+        clickAction: /lovelace/doorbell   # the view from view-example.yaml
+        priority: high
+        ttl: 0
+        channel: alarm_stream          # rings even on silent / vibrate
+mode: single

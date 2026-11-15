@@ -1,0 +1,31 @@
+# Frigate config.yml: two go2rtc streams for the doorbell.
+# The recording stream has the backchannel turned off; the second stream keeps it,
+# and that is the one the card talks through.
+#
+# Shown here with reostream (https://github.com/VoltTech21/reostream) in front of a
+# Reolink doorbell. Any go2rtc source that offers two-way audio works the same way.
+# If Frigate runs in Docker's bridge network and reostream uses host networking,
+# use the host's LAN IP, not 127.0.0.1.
+go2rtc:
+  streams:
+    Doorbell:
+      - rtsp://USER:PASS@REOSTREAM_HOST:8561/Doorbell#backchannel=0
+      - ffmpeg:Doorbell#audio=opus
+    Doorbell_sub:
+      - rtsp://USER:PASS@REOSTREAM_HOST:8561/Doorbell_extern
+      - ffmpeg:Doorbell_sub#audio=opus
+
+cameras:
+  Doorbell:
+    live:
+      streams:
+        Doorbell: Doorbell
+        Two-way talk: Doorbell_sub
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/Doorbell
+          input_args: preset-rtsp-restream
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/Doorbell_sub
+          input_args: preset-rtsp-restream
+          roles: [detect, audio]

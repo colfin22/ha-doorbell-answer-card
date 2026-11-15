@@ -1,0 +1,90 @@
+# Doorbell answer screen for the Advanced Camera Card (8.x).
+# Paste into a card in a *sections* view (not a panel view).
+# Change: camera_entity, go2rtc.stream, and the hang-up navigation_path.
+type: custom:advanced-camera-card
+cameras:
+  - camera_entity: camera.doorbell
+    live_provider: go2rtc
+    go2rtc:
+      modes: [webrtc, mse]
+      stream: Doorbell_sub            # a go2rtc stream that offers two-way audio
+      metadata_fetch_timeout_seconds: 10
+    dimensions:
+      layout:
+        fit: cover                    # fill the screen, crop the sides
+grid_options:
+  columns: full
+dimensions:
+  aspect_ratio_mode: unconstrained
+  height: calc(100dvh - 120px)        # full screen height minus the HA header
+live:
+  auto_play: [selected, visible]
+  auto_unmute: [selected, visible, microphone, call]
+  auto_mute: [hidden]
+  microphone:
+    auto_unmute: [call]               # mic is live as soon as you answer
+  controls:
+    call:
+      enabled: false                  # hide the built-in call overlay
+menu:
+  auto_hide: []
+  buttons:
+    call:
+      enabled: false                  # the green button replaces it
+    mute:
+      enabled: true
+      permanent: true
+    microphone:
+      enabled: true
+      permanent: true
+      type: toggle
+elements:
+  # Green answer button, bottom right, only while no call is running
+  - type: custom:advanced-camera-card-conditional
+    conditions:
+      - condition: call
+        call: [idle]
+    elements:
+      - type: icon
+        icon: mdi:phone
+        title: Answer
+        style:
+          position: absolute
+          top: 88%
+          left: 70%
+          width: 64px
+          height: 64px
+          border-radius: 50%
+          display: flex
+          align-items: center
+          justify-content: center
+          color: white
+          background: "#2e7d32"
+          --mdc-icon-size: 36px
+          box-shadow: 0 2px 8px rgba(0,0,0,0.5)
+        tap_action:
+          action: custom:advanced-camera-card-action
+          advanced_camera_card_action: call_start
+  # Red hang-up button, bottom left, always shown: ends the call and leaves the page
+  - type: icon
+    icon: mdi:phone-hangup
+    title: Hang up
+    style:
+      position: absolute
+      top: 88%
+      left: 30%
+      width: 64px
+      height: 64px
+      border-radius: 50%
+      display: flex
+      align-items: center
+      justify-content: center
+      color: white
+      background: "#c62828"
+      --mdc-icon-size: 36px
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5)
+    tap_action:
+      - action: custom:advanced-camera-card-action
+        advanced_camera_card_action: call_end
+      - action: navigate
+        navigation_path: /lovelace/0  # where hang-up takes you

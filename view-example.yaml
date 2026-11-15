@@ -1,0 +1,14 @@
+# A hidden view to hold the card, so a notification can open it directly.
+# Edit dashboard > three dots > Raw configuration editor, add this under `views:`,
+# and replace the placeholder card with the contents of doorbell-card.yaml.
+- title: Doorbell
+  path: doorbell
+  icon: mdi:doorbell-video
+  type: sections
+  max_columns: 1
+  subview: true               # hidden from the tab bar, has a back arrow
+  back_path: /lovelace/0
+  sections:
+    - type: grid
+      cards:
+        - type: custom:advanced-camera-card   # <- replace with doorbell-card.yaml
