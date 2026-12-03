@@ -65,7 +65,9 @@ elements:
         tap_action:
           action: custom:advanced-camera-card-action
           advanced_camera_card_action: call_start
-  # Red hang-up button, bottom left, always shown: ends the call and leaves the page
+  # Red hang-up button, bottom left, always shown: leaves the page, which ends the call
+  # and closes the stream. One action only: a stock icon element ignores a list of
+  # actions, so call_end + navigate here did nothing at all.
   - type: icon
     icon: mdi:phone-hangup
     title: Hang up
@@ -84,7 +86,5 @@ elements:
       --mdc-icon-size: 36px
       box-shadow: 0 2px 8px rgba(0,0,0,0.5)
     tap_action:
-      - action: custom:advanced-camera-card-action
-        advanced_camera_card_action: call_end
-      - action: navigate
-        navigation_path: /lovelace/0  # where hang-up takes you
+      action: navigate
+      navigation_path: /lovelace/0  # where hang-up takes you
