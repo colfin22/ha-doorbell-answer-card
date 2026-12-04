@@ -119,18 +119,22 @@ exist in the replies folder.
 2. Pick a voice. Any Home Assistant TTS works. To hear the voices, open
    **Settings > Voice assistants**, open a pipeline, and try them under Text-to-speech.
    The voice id is what that menu stores (for Home Assistant Cloud, e.g. `EmilyNeural`).
-3. Record them. You need Python 3, ffmpeg and a long-lived access token
+3. Set the voice in the settings at the top of
+   [`make-messages.py`](quick-reply/make-messages.py): `HA_URL`, `ENGINE` (the TTS entity),
+   `LANGUAGE` (language and region, e.g. `en-IE`, `en-GB`, `en-US`) and `VOICE`.
+4. Record them. You need Python 3, ffmpeg and a long-lived access token
    (your profile > Security):
 
    ```bash
-   export HA_URL=http://homeassistant.local:8123
    export HA_TOKEN=<your token>
-   python3 make-messages.py --engine tts.home_assistant_cloud --language en-IE --voice EmilyNeural
+   python3 make-messages.py
    ```
+
+   `--engine`, `--language` and `--voice` override the settings for one run.
 
    This writes `replies/<name>.wav`, made louder (`loudnorm`) and saved as 16 kHz mono,
    the format the doorbell plays. Copy them into the replies folder on the Docker host.
-4. Add or change the matching entries in the script's reply list
+5. Add or change the matching entries in the script's reply list
    ([`home-assistant.yaml`](quick-reply/home-assistant.yaml)) and the card buttons, then
    reload Scripts.
 
