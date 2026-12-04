@@ -25,7 +25,7 @@ There is no code here. It's a card configuration plus the pieces around it.
 - A doorbell with a speaker, of course.
 
 Tested with a Reolink Video Doorbell WiFi (`DB_566128M5MP_W`, firmware `v3.0.0.7106`) behind
-[reostream](https://github.com/VoltTech21/reostream), on Frigate 0.18.2 and the Android Companion app.
+[reostream](https://github.com/VoltTech21/reostream) 0.2.19, on Frigate 0.18.3 and the Android Companion app.
 
 ## Files
 
