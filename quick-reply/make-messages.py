@@ -5,17 +5,27 @@ Reads messages.txt (name | text), asks Home Assistant to speak each line, then u
 ffmpeg to make it louder and save it as a 16 kHz mono WAV, the format doorbell-say.sh
 plays. Needs Python 3 (standard library only) and ffmpeg.
 
-  export HA_URL=http://homeassistant.local:8123
+Set the voice in the settings below (or override them with --engine, --language,
+--voice), then:
+
   export HA_TOKEN=<a long-lived access token>
-  python3 make-messages.py --engine tts.home_assistant_cloud --language en-IE --voice EmilyNeural
+  python3 make-messages.py
 
 Copy the WAVs it writes (default: ./replies) to the folder doorbell-say.sh reads.
 """
 import argparse, json, os, re, subprocess, sys, tempfile, urllib.request
 
+# --- change these to match your setup ---------------------------------------
+HA_URL = "http://homeassistant.local:8123"   # or set HA_URL in the environment
+ENGINE = "tts.home_assistant_cloud"         # the TTS entity
+LANGUAGE = "en-IE"                          # language and region: en-IE, en-GB, en-US, ...
+VOICE = "EmilyNeural"                       # voice id; "" for engines without voices
+# The access token is NOT set here: export HA_TOKEN so it never ends up in a file.
+# ----------------------------------------------------------------------------
+
 def ha(path, body=None):
     req = urllib.request.Request(
-        os.environ["HA_URL"].rstrip("/") + path,
+        os.environ.get("HA_URL", HA_URL).rstrip("/") + path,
         data=json.dumps(body).encode() if body is not None else None,
         headers={"Authorization": "Bearer " + os.environ["HA_TOKEN"],
                  "Content-Type": "application/json"})
@@ -24,16 +34,14 @@ def ha(path, body=None):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--engine", required=True, help="TTS entity, e.g. tts.home_assistant_cloud")
-    p.add_argument("--language", required=True, help="e.g. en-IE, en-GB, en-US")
-    p.add_argument("--voice", help="voice id for engines that have voices, e.g. EmilyNeural")
+    p.add_argument("--engine", default=ENGINE, help=f"TTS entity (default {ENGINE})")
+    p.add_argument("--language", default=LANGUAGE, help=f"language and region (default {LANGUAGE})")
+    p.add_argument("--voice", default=VOICE, help=f"voice id (default {VOICE or 'none'})")
     p.add_argument("--messages", default="messages.txt")
     p.add_argument("--out", default="replies")
     a = p.parse_args()
-    for v in ("HA_URL", "HA_TOKEN"):
-        if v not in os.environ:
-            sys.exit(f"set {v} first")
-
+    if "HA_TOKEN" not in os.environ:
+        sys.exit("set HA_TOKEN first (a long-lived access token)")
 
     os.makedirs(a.out, exist_ok=True)
     for line in open(a.messages, encoding="utf-8"):
