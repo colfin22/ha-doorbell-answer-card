@@ -1,0 +1,54 @@
+# Quick Reply for Home Assistant. Save as a package, e.g. /config/packages/doorbell_quick_reply.yaml
+# (needs `homeassistant: packages: !include_dir_named packages` in configuration.yaml),
+# then reload Shell commands, Input booleans and Scripts (Developer tools > YAML). No restart needed.
+#
+# Change: the key path, root@DOCKER_HOST, and the reply list (one entry per line of messages.txt).
+
+shell_command:
+  # The key can only run doorbell-say.sh on the Docker host (see authorized_keys.example).
+  doorbell_say: >-
+    ssh -i /config/.ssh/doorbell_say -o BatchMode=yes -o ConnectTimeout=5
+    -o UserKnownHostsFile=/config/.ssh/known_hosts root@DOCKER_HOST {{ reply }}
+
+input_boolean:
+  # Opens and closes the message list on the card.
+  doorbell_quick_reply_open:
+    name: Doorbell quick reply menu open
+    icon: mdi:message-reply-text
+
+script:
+  doorbell_quick_reply:
+    alias: Doorbell quick reply
+    icon: mdi:message-reply-text
+    mode: single
+    fields:
+      reply:
+        name: Reply
+        required: true
+        selector:
+          select:
+            options:
+              - label: "Hello, thank you for calling, but we can't get to the door."
+                value: cant_get_to_door
+              - label: "Hello, thank you for calling, but we are not interested."
+                value: not_interested
+              - label: "Hello, thank you for calling, but [name] is not available today."
+                value: name_not_available
+    sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.doorbell_quick_reply_open
+      - action: shell_command.doorbell_say
+        data:
+          reply: "{{ reply }}"
+        response_variable: result
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ result is not defined or result.returncode != 0 }}"
+        then:
+          - action: system_log.write
+            data:
+              level: warning
+              logger: doorbell_quick_reply
+              message: "Quick reply {{ reply }} failed: {{ result if result is defined else 'no response' }}"

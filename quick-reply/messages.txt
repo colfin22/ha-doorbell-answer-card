@@ -1,0 +1,5 @@
+# One message per line:  name | what the voice says
+# name: lowercase letters and _ only. It becomes <name>.wav and the button's reply value.
+cant_get_to_door | Hello, thank you for calling, but we can't get to the door.
+not_interested | Hello, thank you for calling, but we are not interested.
+name_not_available | Hello, thank you for calling, but [name] is not available today.

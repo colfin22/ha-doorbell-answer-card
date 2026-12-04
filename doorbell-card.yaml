@@ -1,6 +1,7 @@
 # Doorbell answer screen for the Advanced Camera Card (8.x).
 # Paste into a card in a *sections* view (not a panel view).
 # Change: camera_entity, go2rtc.stream, and the hang-up navigation_path.
+# Quick Reply (optional, the last two elements): see quick-reply/ and the README.
 type: custom:advanced-camera-card
 cameras:
   - camera_entity: camera.doorbell
@@ -88,3 +89,69 @@ elements:
     tap_action:
       action: navigate
       navigation_path: /lovelace/0  # where hang-up takes you
+  # Quick Reply button, bottom middle: opens and closes the message list.
+  # Optional: needs the quick-reply/ setup. Delete this and the next element if you don't use it.
+  - type: icon
+    icon: mdi:message-reply-text
+    title: Quick reply
+    style:
+      position: absolute
+      top: 88%
+      left: 50%
+      width: 64px
+      height: 64px
+      border-radius: 50%
+      display: flex
+      align-items: center
+      justify-content: center
+      color: white
+      background: "#455a64"
+      --mdc-icon-size: 32px
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5)
+    tap_action:
+      action: perform-action
+      perform_action: input_boolean.toggle
+      target:
+        entity_id: input_boolean.doorbell_quick_reply_open
+  # The message list, shown while the Quick Reply button is on. One button per message;
+  # reply = the name from messages.txt. Tapping one plays it and closes the list.
+  # Use service/service_data here: this card rejects the newer action/data keys on a
+  # service-button, and the whole card then shows "Configuration error".
+  - type: custom:advanced-camera-card-conditional
+    conditions:
+      - condition: state
+        entity: input_boolean.doorbell_quick_reply_open
+        state: "on"
+    elements:
+      - type: service-button
+        title: We can't get to the door
+        service: script.doorbell_quick_reply
+        service_data:
+          reply: cant_get_to_door
+        style: &reply_button
+          position: absolute
+          top: 52%
+          left: 50%
+          width: min(86%, 420px)
+          background: rgba(20,20,20,0.82)
+          border-radius: 24px
+          font-size: 16px
+          padding: 4px 0
+          box-shadow: 0 2px 8px rgba(0,0,0,0.5)
+          text-align: center
+      - type: service-button
+        title: We are not interested
+        service: script.doorbell_quick_reply
+        service_data:
+          reply: not_interested
+        style:
+          <<: *reply_button
+          top: 63%
+      - type: service-button
+        title: "[name] is not available today"
+        service: script.doorbell_quick_reply
+        service_data:
+          reply: name_not_available
+        style:
+          <<: *reply_button
+          top: 74%
