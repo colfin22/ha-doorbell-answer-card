@@ -1,8 +1,10 @@
 # Quick Reply for Home Assistant. Save as a package, e.g. /config/packages/doorbell_quick_reply.yaml
 # (needs `homeassistant: packages: !include_dir_named packages` in configuration.yaml),
-# then reload Shell commands, Input booleans and Scripts (Developer tools > YAML). No restart needed.
+# then reload Shell commands, Input booleans, Input selects, Input texts and Scripts
+# (Developer tools > YAML). No restart needed.
 #
-# Change: the key path, root@DOCKER_HOST, and the reply list (one entry per line of messages.txt).
+# Change: the key path, root@DOCKER_HOST, the reply list (one entry per line of messages.txt)
+# and `names` (the short text the card shows while a message plays).
 
 shell_command:
   # The key can only run doorbell-say.sh on the Docker host (see authorized_keys.example).
@@ -15,6 +17,22 @@ input_boolean:
   doorbell_quick_reply_open:
     name: Doorbell quick reply menu open
     icon: mdi:message-reply-text
+
+# What the card shows while a message plays and after it. The doorbell's mic can be muted while
+# its speaker plays (reostream does this to stop echo), so you may not hear it on the live view.
+input_select:
+  doorbell_quick_reply_status:
+    name: Doorbell quick reply status
+    icon: mdi:message-reply-text
+    options: [idle, playing, played, failed]
+    initial: idle
+
+input_text:
+  doorbell_quick_reply_text:
+    name: Doorbell quick reply text
+    icon: mdi:message-reply-text
+    max: 120
+    initial: ""
 
 script:
   doorbell_quick_reply:
@@ -34,10 +52,32 @@ script:
                 value: not_interested
               - label: "Hello, thank you for calling, but [name] is not available today."
                 value: name_not_available
+    variables:
+      # The short text shown on the card, one per reply.
+      names:
+        cant_get_to_door: "We can't get to the door"
+        not_interested: "We are not interested"
+        name_not_available: "[name] is not available today"
     sequence:
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.doorbell_quick_reply_open
+      - condition: template
+        value_template: "{{ reply in names }}"
+      - action: script.turn_off
+        target:
+          entity_id: script.doorbell_quick_reply_clear
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.doorbell_quick_reply_text
+        data:
+          value: "Playing: {{ names[reply] }}"
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.doorbell_quick_reply_status
+        data:
+          option: playing
+      # Returns when the message has finished playing (doorbell-say.sh waits for its length).
       - action: shell_command.doorbell_say
         data:
           reply: "{{ reply }}"
@@ -45,10 +85,56 @@ script:
         continue_on_error: true
       - if:
           - condition: template
-            value_template: "{{ result is not defined or result.returncode != 0 }}"
+            value_template: "{{ result is defined and result.returncode == 0 }}"
         then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.doorbell_quick_reply_text
+            data:
+              value: "Played: {{ names[reply] }}"
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.doorbell_quick_reply_status
+            data:
+              option: played
+        else:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.doorbell_quick_reply_text
+            data:
+              # doorbell-say.sh exits 3 when another message is still playing
+              value: >-
+                {{ "Didn't play: another message is still playing"
+                   if result is defined and result.returncode == 3
+                   else "Didn't play: " ~ names[reply] }}
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.doorbell_quick_reply_status
+            data:
+              option: failed
           - action: system_log.write
             data:
               level: warning
               logger: doorbell_quick_reply
               message: "Quick reply {{ reply }} failed: {{ result if result is defined else 'no response' }}"
+      - action: script.turn_on
+        target:
+          entity_id: script.doorbell_quick_reply_clear
+
+  # Hides the status 4 seconds after a message has finished.
+  doorbell_quick_reply_clear:
+    alias: Doorbell quick reply clear status
+    icon: mdi:message-reply-text
+    mode: restart
+    sequence:
+      - delay: 4
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.doorbell_quick_reply_status
+        data:
+          option: idle
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.doorbell_quick_reply_text
+        data:
+          value: ""

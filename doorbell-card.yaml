@@ -1,7 +1,7 @@
 # Doorbell answer screen for the Advanced Camera Card (8.x).
 # Paste into a card in a *sections* view (not a panel view).
 # Change: camera_entity, go2rtc.stream, and the hang-up navigation_path.
-# Quick Reply (optional, the last two elements): see quick-reply/ and the README.
+# Quick Reply (optional, the last three elements): see quick-reply/ and the README.
 type: custom:advanced-camera-card
 cameras:
   - camera_entity: camera.doorbell
@@ -90,7 +90,7 @@ elements:
       action: navigate
       navigation_path: /lovelace/0  # where hang-up takes you
   # Quick Reply button, bottom middle: opens and closes the message list.
-  # Optional: needs the quick-reply/ setup. Delete this and the next element if you don't use it.
+  # Optional: needs the quick-reply/ setup. Delete this and the next two elements if you don't use it.
   - type: icon
     icon: mdi:message-reply-text
     title: Quick reply
@@ -155,3 +155,71 @@ elements:
         style:
           <<: *reply_button
           top: 74%
+  # Status while a message plays: speaker icon + "Playing: ...", then a green tick + "Played: ..."
+  # (or a red warning + "Didn't play: ..."), hidden 4 seconds after it ends.
+  # One block per state of input_select.doorbell_quick_reply_status.
+  - type: custom:advanced-camera-card-conditional
+    conditions:
+      - condition: state
+        entity: input_select.doorbell_quick_reply_status
+        state: playing
+    elements:
+      - type: icon
+        icon: mdi:volume-high
+        title: Playing
+        style: &status_icon
+          position: absolute
+          top: 76%
+          left: calc(50% - min(43%, 210px) + 30px)  # inside the left end of the pill
+          color: white
+          --mdc-icon-size: 22px
+          z-index: 2
+          pointer-events: none
+      - type: state-label
+        entity: input_text.doorbell_quick_reply_text
+        style: &status_pill
+          position: absolute
+          top: 76%
+          left: 50%
+          width: min(86%, 420px)
+          box-sizing: border-box
+          background: rgba(20,20,20,0.82)
+          border-radius: 24px
+          color: white
+          font-size: 16px
+          padding: 10px 44px
+          box-shadow: 0 2px 8px rgba(0,0,0,0.5)
+          text-align: center
+          white-space: nowrap
+          overflow: hidden
+          text-overflow: ellipsis
+  - type: custom:advanced-camera-card-conditional
+    conditions:
+      - condition: state
+        entity: input_select.doorbell_quick_reply_status
+        state: played
+    elements:
+      - type: icon
+        icon: mdi:check-bold
+        title: Played
+        style:
+          <<: *status_icon
+          color: "#66bb6a"
+      - type: state-label
+        entity: input_text.doorbell_quick_reply_text
+        style: *status_pill
+  - type: custom:advanced-camera-card-conditional
+    conditions:
+      - condition: state
+        entity: input_select.doorbell_quick_reply_status
+        state: failed
+    elements:
+      - type: icon
+        icon: mdi:alert
+        title: Didn't play
+        style:
+          <<: *status_icon
+          color: "#ef5350"
+      - type: state-label
+        entity: input_text.doorbell_quick_reply_text
+        style: *status_pill
