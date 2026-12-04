@@ -1,0 +1,13 @@
+# On the Docker host, add ONE line to /root/.ssh/authorized_keys (all on one line).
+# command=   the key can only run doorbell-say.sh; whatever HA sends becomes $SSH_ORIGINAL_COMMAND
+# from=      only from Home Assistant's IP address
+# no-pty...  no shell, no tunnels
+#
+# Make the key in Home Assistant first (Terminal / SSH app):
+#   ssh-keygen -t ed25519 -N "" -C ha-doorbell-say -f /config/.ssh/doorbell_say
+# and paste the contents of /config/.ssh/doorbell_say.pub where it says ssh-ed25519 ... below.
+#
+# Check it from Home Assistant (plays nothing):
+#   ssh -i /config/.ssh/doorbell_say -o UserKnownHostsFile=/config/.ssh/known_hosts root@DOCKER_HOST list
+
+command="/opt/doorbell-say.sh",from="HA_IP",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...your-key... ha-doorbell-say
