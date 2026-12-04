@@ -9,7 +9,9 @@ Tap the doorbell notification and you get the live video full screen with two bu
   It works as "dismiss" if you don't answer.
 - **Grey (bottom middle, optional):** Quick Reply. Opens a list of ready-made messages, such as
   "Hello, thank you for calling, but we can't get to the door." Tap one and a pre-recorded voice
-  says it out of the doorbell speaker, without you answering. See [Quick Reply](#quick-reply).
+  says it out of the doorbell speaker, without you answering. While it plays the card shows a
+  speaker icon and "Playing: …", then a green tick and "Played: …" once it has finished.
+  See [Quick Reply](#quick-reply).
 
 Speaker mute and microphone mute stay in the card's menu.
 
@@ -90,8 +92,21 @@ exist in the replies folder.
 | [`quick-reply/doorbell-say.sh`](quick-reply/doorbell-say.sh) | Plays one message. Goes on the Docker host that runs Frigate. |
 | [`quick-reply/messages.txt`](quick-reply/messages.txt) | Your messages: `name \| what the voice says`. |
 | [`quick-reply/make-messages.py`](quick-reply/make-messages.py) | Records every line of `messages.txt` with a Home Assistant voice, as WAV files. |
-| [`quick-reply/home-assistant.yaml`](quick-reply/home-assistant.yaml) | The Home Assistant package: shell command, script, and the switch that opens the list. |
+| [`quick-reply/home-assistant.yaml`](quick-reply/home-assistant.yaml) | The Home Assistant package: shell command, scripts, and the helpers (see below). |
 | [`quick-reply/authorized_keys.example`](quick-reply/authorized_keys.example) | The one-line SSH key entry that only allows the play script. |
+
+### Helpers
+
+The package creates three helpers. Nothing to set up by hand: they come with the package.
+
+| Helper | What it does |
+|---|---|
+| `input_boolean.doorbell_quick_reply_open` | On while the message list is open. The grey button toggles it. |
+| `input_select.doorbell_quick_reply_status` | `idle`, `playing`, `played` or `failed`. The card shows the speaker, tick or warning from it. |
+| `input_text.doorbell_quick_reply_text` | The line the card shows, e.g. "Playing: We are not interested". |
+
+`script.doorbell_quick_reply_clear` sets them back to `idle` and empty 4 seconds after a
+message has finished.
 
 ### Setup
 
@@ -104,9 +119,10 @@ exist in the replies folder.
    make the key in Home Assistant, add the one restricted line on the Docker host, and run the
    `list` check from Home Assistant.
 4. **Home Assistant.** Add [`home-assistant.yaml`](quick-reply/home-assistant.yaml) as a
-   package, change `DOCKER_HOST` and the reply list, then reload Shell commands, Input booleans
-   and Scripts. No restart needed.
-5. **Card.** The Quick Reply button and the list are the last two elements of
+   package, change `DOCKER_HOST`, the reply list and `names` (the short text the card shows),
+   then reload Shell commands, Input booleans, Input selects, Input texts and Scripts.
+   No restart needed.
+5. **Card.** The Quick Reply button, the list and the status are the last three elements of
    [`doorbell-card.yaml`](doorbell-card.yaml). Change the button titles and `reply` values
    to match your messages.
 6. **Test** when it's OK to make noise at the front door: run `script.doorbell_quick_reply`
@@ -134,7 +150,7 @@ exist in the replies folder.
 
    This writes `replies/<name>.wav`, made louder (`loudnorm`) and saved as 16 kHz mono,
    the format the doorbell plays. Copy them into the replies folder on the Docker host.
-5. Add or change the matching entries in the script's reply list
+5. Add or change the matching entries in the script's reply list and `names`
    ([`home-assistant.yaml`](quick-reply/home-assistant.yaml)) and the card buttons, then
    reload Scripts.
 
@@ -145,7 +161,12 @@ exist in the replies folder.
   `curl -s 127.0.0.1:1984/api/streams?src=<your talk stream>` inside the Frigate container:
   look for the `sendonly` audio line. That output includes the camera address and password, so
   don't paste it anywhere public.
-- **One message at a time.** A second tap while one is playing is skipped.
+- **You may not hear the message on the live view.** reostream (0.2.18 and later) mutes the
+  doorbell's mic while its speaker plays, to stop echo, so the card's "Playing" / tick status
+  is how you know it went out.
+  The tick only shows when the play script got an OK from go2rtc.
+- **One message at a time.** A second tap while one is playing is skipped, and the card says
+  "Didn't play: another message is still playing".
 - **Mic off.** Play messages with the mic off. Tested with the live view open and the mic off.
 - The list buttons use `service:` / `service_data:`. The Advanced Camera Card rejects the
   newer `action:` / `data:` keys on a `service-button`, and the whole card then shows
