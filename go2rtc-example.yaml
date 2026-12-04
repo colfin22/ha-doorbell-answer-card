@@ -6,14 +6,19 @@
 # Reolink doorbell. Any go2rtc source that offers two-way audio works the same way.
 # If Frigate runs in Docker's bridge network and reostream uses host networking,
 # use the host's LAN IP, not 127.0.0.1.
+#
+# Sound comes from reostream's <camera>_opus path (reostream 0.2.18 or later). While
+# you talk, it mutes your own voice coming back from the doorbell's speaker, so you
+# don't hear yourself echo. Recordings keep both sides. With another go2rtc source,
+# use ffmpeg:Doorbell#audio=opus (and ffmpeg:Doorbell_sub#audio=opus) instead.
 go2rtc:
   streams:
     Doorbell:
       - rtsp://USER:PASS@REOSTREAM_HOST:8561/Doorbell#backchannel=0
-      - ffmpeg:Doorbell#audio=opus
+      - rtsp://USER:PASS@REOSTREAM_HOST:8561/Doorbell_opus
     Doorbell_sub:
       - rtsp://USER:PASS@REOSTREAM_HOST:8561/Doorbell_extern
-      - ffmpeg:Doorbell_sub#audio=opus
+      - rtsp://USER:PASS@REOSTREAM_HOST:8561/Doorbell_opus
 
 cameras:
   Doorbell:
