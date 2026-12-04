@@ -13,9 +13,9 @@ Tap the doorbell notification and you get the live video full screen with two bu
 
 Speaker mute and microphone mute stay in the card's menu.
 
-<img src="images/answer-screen.png" width="300" alt="Answer screen: live video with a red hang-up button bottom left and a green answer button bottom right">
+<img src="images/answer-screen.png" width="300" alt="Answer screen: live video with a red hang-up button bottom left and a green answer button bottom right"> <img src="images/quick-reply-screen.png" width="300" alt="The same screen with the Quick Reply list open: three message buttons above red hang-up, grey Quick Reply and green answer buttons">
 
-*(Camera picture replaced with a placeholder.)*
+*Left: the answer screen. Right: with the Quick Reply list open. (Camera picture replaced with a placeholder.)*
 
 There is no code here. It's a card configuration plus the pieces around it.
 
